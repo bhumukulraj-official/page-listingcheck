@@ -23,8 +23,8 @@ A pasted Amazon title and bullets are checked for length and for keywords the se
 - **F4:** Export the checklist. Nothing is published to Amazon.
 
 ## Budget the request would carry
-- Proposed: ₹17,000
-- Same amount in paise for `POST /requests`: 1700000
+- Proposed: ₹30,000
+- Same amount in paise for `POST /requests`: 3000000
 - Currency: INR
 - Flexible: no, until a client negotiates
 - Deadline: not set

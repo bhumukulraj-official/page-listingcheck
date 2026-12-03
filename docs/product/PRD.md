@@ -1,6 +1,6 @@
 # Product requirements — ListingCheck
 
-Status: approved for build. Budget envelope: ₹17,000.
+Status: approved for build. Budget envelope: ₹30,000.
 
 ## Business problem
 Sellers paste listings that exceed Amazon length limits or skip required keywords. The original business claims are supplied assumptions, not independently validated market statistics.

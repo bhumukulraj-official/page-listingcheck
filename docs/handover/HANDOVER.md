@@ -1,6 +1,6 @@
 # Handover — ListingCheck
 
-**Handover checklist. No delivery, payment, source transfer or client acceptance has occurred.** Budget: ₹17,000 provisional, not proof of paid work.
+**Handover checklist. No delivery, payment, source transfer or client acceptance has occurred.** Budget: ₹30,000 provisional, not proof of paid work.
 
 ## Deliverable register
 | Item | Current status | Evidence required |
