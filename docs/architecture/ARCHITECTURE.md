@@ -1,39 +1,51 @@
 # Architecture — ListingCheck
 
-Status: approved minimal design. No source code, migrations or runtime behavior is claimed to exist.
+Status: proposed minimal design for the ₹30,000 bounded pilot. No source code, migrations or runtime behavior is claimed to exist. Decision records are in `adr/`.
 
 ## Deployment shape and modules
-**Next.js full-stack application with server-side domain modules.** Prefer one deployable business backend to keep the ₹30,000 envelope realistic. Preview stack: `Next.js`. Select maintained supported versions during implementation. Build the client preview without a language, speech, vision, or image model. Seeded data must be enough to click through F1–F4 without a provider account.
 
-Modules: identity/configuration → listing, checklist. UI requests pass through server-side validation and domain permissions before database writes or provider calls. For a worker-only tool, configuration uses an operator-only file/environment, not unnecessary registration screens.
+**One Next.js full-stack application with server-side domain modules.** Modules: operator identity → listing/keyword intake → versioned stored limit set → character counting → literal keyword matching → review → checklist export → audit. Every mutation passes server-side validation and operator-scope authorization. No Amazon API, scraper, ASIN lookup, ranking or upload module exists.
 
-Data flow: authorized input → validation/limits → persist minimal record → apply domain logic → human review where required → authorized external action/export → persisted outcome. Slow external operations use a bounded job table/worker where necessary. Start with cron or Postgres-backed job records; add Redis/BullMQ only if workflow concurrency/retry demands justify the extra service (the workflow-builder idea may warrant it after measurement).
+Data flow: pasted title/five bullets/keywords + approved limit version → counts and keyword results → operator review → export. All operations are synchronous and idempotent by listing + limit version. Limit updates create a new version and require re-check; no live Amazon call occurs.
 
-## Conceptual data model
-- `Listing(asin,facts,locale)`
-- `ListingCheck(title,bullets,keywords,titleCount,missingKeywords)`
-- Add stable IDs, created/updated timestamps and owner/business scope to persisted entities; keep personal fields only when required.
-- Job/Event when asynchronous: id, sourceEventId (unique per provider), entityId, state, attempts, nextAttemptAt and sanitized lastError. Replaying the same event must not duplicate an external effect.
-- AuditEntry: actor, action, resource, timestamp, outcome; redact tokens and sensitive bodies.
+## Conceptual data model and access
 
-Storage proposal: **PostgreSQL for business records and job/event state**. Objects are private by default and referenced by key; downloads require authorized expiring links. DB foreign keys and indexes are to be implemented after entity/volume approval, not presumed present. Enforce relationship ownership and unique provider IDs. Store financial values as integer paise with currency; choose exact decimal arithmetic for rates/quantities, and define rounding before invoice/royalty/calorie-independent calculations.
+- `ListingCheck(id,businessId,title,bullets,asinLabel,status,limitSetVersion,createdAt)` — Operator read/write; Worker read.
+- `LimitSet(id,businessId,version,source,effectiveDate,countingRule,status,approvedBy)` — Operator read/write/approve; Worker read.
+- `LimitRule(id,limitSetId,field,limitValue)` — Operator read/write; Worker read.
+- `Keyword(id,listingCheckId,value,normalizedValue)` — Operator read/write; Worker read.
+- `KeywordResult(id,listingCheckId,keywordId,limitSetVersion,status,matchedField,matchCount)` — Operator read; Worker create. Unique check + keyword + limit version.
+- `FieldResult(id,listingCheckId,field,count,limitValue,status)` — Operator read; Worker create.
+- `ExportBatch(id,listingCheckId,limitSetVersion,exportNumber,format,status,fileKey,createdAt)` — Operator read/create; Worker render. Unique export ID/number.
+- `AuditEntry(actor,action,resource,timestamp,outcome)` — Operator read; service append.
+
+All entities carry stable IDs, business scope and created/updated timestamps. Checks/exports retain the listing, keyword and limit-set versions. Exact constraints/retention are implemented after LC-01 to LC-05 close.
 
 ## State flow and invariants
-`pasted → checked → exported`
 
-Reject actions that do not apply to the current state; use a version/transaction guard on competing mutations. A failed provider action preserves retryable state and visible failure evidence. Finished/approved financial or contractual outputs are versioned rather than silently overwritten. No public publication or irreversible write is triggered merely by displaying a preview.
+`draft → checked → reviewed → exported`
+
+- Valid input and limit set: `draft → checked` after counts/keyword evaluation; invalid input remains `draft` with field errors.
+- Operator review: `checked → reviewed`; editing listing, keywords or limit version requires re-check and preserves prior results.
+- Successful export: `reviewed → exported`; failed export leaves `reviewed` and a retryable export.
+- Re-running the same listing + limit-set version is idempotent and does not duplicate results; a new version preserves prior export evidence.
+- No state transition calls Amazon or changes a live listing.
+
+Reject invalid transitions and stale versions. A failed check/export leaves the prior state unchanged and visible for retry.
 
 ## Security and privacy model
-- Default single-business scope. Every resource query checks ownership/membership; role checking alone is insufficient. Explicitly public pages expose only publishable fields.
-- Operator authentication: use one maintained auth mechanism with secure sessions/CSRF protection as applicable. If worker-only, restrict OS/service account and configuration access instead. No phone OTP requirement without a real user need.
-- Store secrets on the server/environment; encrypt long-lived provider tokens and rotate on handover. HTTPS; never ship a service key to browser JavaScript.
-- Validate file type/size and identifiers; sanitize rendered rich text; parameterize DB access; rate-limit public entry points; avoid private-network URL fetching and revalidate redirects/DNS for any URL ingestion.
-- Validate provider webhook signature over the required raw payload; reject stale/replayed events when supported; persist before acknowledging when reliable processing requires it.
-- Use test data before production. Agree retention/deletion, access logs, backup retention and third-party processing consent with the client. Do not put original client screenshots/data in public portfolios.
+
+- Single-operator scope. Every listing, limit set, result and export query checks operator ownership; anonymous access is denied.
+- Use one maintained operator auth mechanism with secure sessions. Worker may count/match but cannot change limits/keywords or export.
+- Validate title/bullets/keywords, ASIN label, limit versions and export fields; parameterize database access. Escape spreadsheet formulas where applicable.
+- Record audit for limit changes, checks, exports and denied attempts. Keep listing/keyword data out of logs/public URLs.
+- Use synthetic listings until production approval. Agree retention/backup and the limit-update owner before real listing content.
 
 ## Product-specific safety / design decisions
-- The app does not call Amazon and does not rewrite copy.
-- Length limits are constants in the app and must be checked against Amazon's current help page before a client relies on them.
-- A+ content and listing publish are out of this preview.
 
-These are proposed guardrails, not signed ADRs. Full OpenAPI, database DDL, exhaustive state diagrams and vendor-specific code contracts are intentionally deferred until approved scope/provider access.
+- Stored limits are a client-approved snapshot with source/version, not a live Amazon rule feed.
+- Keyword matching is literal under LC-02; missing means “keyword not found”, not a ranking prediction.
+- ASIN is an optional label only; no ASIN lookup or live listing validation occurs.
+- No result claims Amazon compliance, ranking or SEO improvement.
+
+These decisions are recorded with Status, Context, Decision and Consequences in `adr/`.

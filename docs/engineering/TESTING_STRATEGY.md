@@ -1,33 +1,36 @@
 # Testing and acceptance — ListingCheck
 
-Proposed plan; **no tests have been executed and no acceptance passed**.
+Status: **cases defined; execution not yet recorded**. Use approved synthetic listings, limit sets and keywords. Every case needs fixture, environment, result, timestamp, reviewer and sanitized evidence.
 
-## Feature traceability
-| Test / requirement | Scenario | Expected evidence |
-|---|---|---|
-| AT-01 / F1 | Paste a title, five bullets, and a keyword list. ASIN is a label only | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
-| AT-02 / F2 | Count characters against the title and bullet limits stored in the app | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
-| AT-03 / F3 | Show which keywords are present and which are missing | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
-| AT-04 / F4 | Export the checklist. Nothing is published to Amazon | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
+## Feature acceptance cases
 
-## Domain-specific review
-- Verify the exact sequence `pasted → checked → exported` on approved fixtures, including a rejected/failed branch; record actual transition guards in implementation tests.
-- Validate the entity relationships in ARCHITECTURE.md: deleting or editing one listing cannot corrupt its saved checklist; archived records follow the agreed retention policy.
-- Review each product-specific constraint below with a named business owner, not only a developer:
-- The app does not call Amazon and does not rewrite copy.
-- Length limits are constants in the app and must be checked against Amazon's current help page before a client relies on them.
-- A+ content and listing publish are out of this preview.
+| ID | Feature | Pass case | Fail case |
+|---|---|---|---|
+| LC-F1-P / LC-F1-F | Listing intake | **Pass:** the operator saves a title, five bullets, keywords and optional valid ASIN label with a limit-set version. | **Fail:** overlong input, missing bullet slots or invalid ASIN label leaves the draft unvalidated without silent truncation; worker/anonymous cannot edit; cross-operator access is denied. |
+| LC-F2-P / LC-F2-F | Character limits | **Pass:** each field shows the expected count/limit/pass status under the approved counting rule and source/version. | **Fail:** missing/invalid limit set leaves the check incomplete; no live Amazon rule is implied; worker/anonymous cannot change limits; cross-operator limit sets are denied. |
+| LC-F3-P / LC-F3-F | Keyword presence | **Pass:** each keyword shows present/missing, matched field and count under the literal locale rule. | **Fail:** no stemming/synonym/translation/ranking claim occurs; invalid input is retryable; missing is labelled “keyword not found”; worker cannot edit keywords; cross-operator results are denied. |
+| LC-F4-P / LC-F4-F | Checklist export | **Pass:** the approved export contains field counts/limits, keyword status, ASIN label, timestamp and limit source/version disclaimer. | **Fail:** no completed check is a true empty state; export failure is retryable and leaves the check unchanged; anonymous/cross-operator export is denied; formula cells are escaped where applicable. |
 
-## Automated checks before release
-- Unit: validation boundaries, state guards, deterministic totals/rules and timezone-sensitive dates. Financial units must survive save/read/export without a 100x error.
-- Integration: DB constraints, provider sandbox request/response mapping, denied OAuth scope, timeout/rate limit and expired credentials. No mock-only “production ready” claim.
-- Retry/concurrency: resend one input/event twice, crash after persistence and retry, then prove no duplicate irreversible action. Test concurrent requests to a scarce slot/stock/ticket when applicable.
-- Access control: anonymous user denied on private routes; user A cannot read/update user B objects; operator access cannot disclose secrets. Worker-only configuration permissions tested instead of irrelevant signup tests.
-- Abuse: oversize/malformed upload, injected HTML/script, invalid webhook signature and unsafe URLs where those surfaces exist.
-- End-to-end: approved fixture through F1–F4 to final visible artifact/history; UI loading/empty/error/retry states and keyboard/mobile checks where UI exists.
+## Counting, matching and version checks
 
-## Operational acceptance
-Deploy staging, run smoke test, restore backup into isolated storage/database and verify one representative record/artifact. Validate error notifications without posting private data. Record tested provider sandbox versus production clearly, with consent for any production test transaction.
+- Verify every transition in `PILOT_SPEC.md` §"State and action rules", including edits, re-check and failed export.
+- Test character/byte/locale boundaries, exactly-at-limit, over-limit, empty bullets, punctuation and duplicate keywords.
+- Re-run the same listing + limit version and confirm no duplicate results; a limit update creates a new version and preserves prior exports.
+- Confirm no network request to Amazon occurs and no result claims ranking/compliance.
+
+## Security and operational checks
+
+- Anonymous/cross-operator users cannot read listings, limit sets, results or exports; worker cannot change limits/keywords/export.
+- Listing/keyword data is absent from logs/public URLs; retention and formula escaping are verified.
+- Staging smoke, backup restore and one representative listing/limit/keyword/export verification are recorded before M3.
 
 ## Release gate / evidence register
-No unresolved critical/high security or data-loss defects; business owner approves F1–F4 and exclusions. Record test ID, fixture, environment, result, timestamp, sanitized screenshot/log and reviewer in the actual handover. All current results are **NOT RUN**. Numeric load/accuracy targets require agreed representative samples; no benchmark is invented here.
+
+No unresolved critical/high security, cross-operator access, counting-integrity or data-loss defect is accepted. The operator approves F1–F4, limit source/counting/matching/export rules and exclusions. All current results are **NOT RUN**.
+
+| Evidence item | Required record |
+|---|---|
+| Test execution | Test ID, fixture ID, environment, result, timestamp and reviewer |
+| Counting/matching evidence | Listing/limit version, expected vs actual counts and keyword status |
+| Export evidence | Export ID, format/fields, disclaimer and retry result |
+| Handover | Accepted limitations, limit-update owner and client signatory |

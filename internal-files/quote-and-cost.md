@@ -28,8 +28,12 @@ Quote line items on the studio API use rupees.
 Automatic SP-API publishing, ranking guarantee, keyword intelligence subscription, asset production. Also excluded: native mobile apps, enterprise multi-tenancy unless explicitly scoped, data migration, 24/7 support, custom hardware, penetration-test certification and full legal/tax compliance certification.
 
 ## Still open before a quote is sent
-- Tax inclusive or exclusive
-- Revisions included
-- Whether a contract signature is required
-- Quote valid-until date
-- Warranty, support, cancellation and IP terms
+
+| Item | Owner | Status | Due gate / build impact |
+|---|---|---|---|
+| LC-01 authoritative limit source/counting/version/update owner | Client seller/agency + Studio lead | Open — blocker | M1; blocks limits/check |
+| LC-02 keyword matching/locale/duplicates/present-missing semantics | Client seller/agency | Open — blocker | M1; blocks keyword check |
+| LC-03 optional ASIN label format and label-only boundary | Client seller/agency | Open — blocker | M1; blocks intake |
+| LC-04 export format/fields/disclaimer/retention | Client seller/agency | Open — blocker | M2; blocks export |
+| LC-05 listing/keyword fixtures, acceptance signatory and limit-update process | Client owner | Open — blocker | M2/M3; blocks acceptance |
+| LC-06 tax inclusive/exclusive, revisions, contract signature, quote validity, warranty, support, cancellation and IP | Studio lead + Client owner | Open — commercial gate | Blocks quote/contract |
