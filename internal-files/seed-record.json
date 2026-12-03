@@ -1,0 +1,129 @@
+{
+  "repoName": "page-listingcheck",
+  "lane": "page",
+  "productName": "ListingCheck",
+  "displayTitle": "ListingCheck - Amazon Listing Checker",
+  "sourceFolder": "nestlancer-documentation/projects/38-adcopy-lab",
+  "stage": "planning",
+  "seedStatus": "not_seeded",
+  "notes": [
+    "Copied from the planning pack. No quote has been issued, no payment has been received, and no delivery has been accepted.",
+    "Request budget on the studio API is paise. Quote line items are rupees. Payment amounts are paise.",
+    "Assign a real Nestlancer client account before writing seed JSON. Do not mark this project completed in seed until handover evidence exists."
+  ],
+  "request": {
+    "title": "ListingCheck - Amazon Listing Checker",
+    "description": "Sellers paste listings that exceed Amazon length limits or skip required keywords. The original business claims are supplied assumptions, not independently validated market statistics.",
+    "buildConcept": "A pasted Amazon title and bullets are checked for length and for keywords the seller listed. Copy is not rewritten.",
+    "intendedBuyer": "Amazon Agency",
+    "clientAccount": null,
+    "category": "marketing",
+    "currency": "INR",
+    "budget": {
+      "proposedRupees": 17000,
+      "proposedPaise": 1700000,
+      "minPaise": 1700000,
+      "maxPaise": 1700000,
+      "flexible": false
+    },
+    "requirements": [
+      "F1: Paste a title, five bullets, and a keyword list. ASIN is a label only.",
+      "F2: Count characters against the title and bullet limits stored in the app.",
+      "F3: Show which keywords are present and which are missing.",
+      "F4: Export the checklist. Nothing is published to Amazon."
+    ],
+    "timeline": null
+  },
+  "quote": {
+    "status": "not_issued",
+    "currency": "INR",
+    "taxPercentage": null,
+    "taxNote": "Tax treatment is unconfirmed. Hosting, domains, messaging, API fees and payment transaction fees are excluded and paid by the client.",
+    "totalRupees": 17000,
+    "totalPaise": 1700000,
+    "pilotLabel": "single-business MVP",
+    "lineItems": [
+      {
+        "description": "Brief, prototype and provider feasibility",
+        "quantity": 1,
+        "unitPriceRupees": 3400,
+        "unitPricePaise": 340000
+      },
+      {
+        "description": "Implement the approved pilot workflow",
+        "quantity": 1,
+        "unitPriceRupees": 9350,
+        "unitPricePaise": 935000
+      },
+      {
+        "description": "Acceptance tests and defect corrections",
+        "quantity": 1,
+        "unitPriceRupees": 2550,
+        "unitPricePaise": 255000
+      },
+      {
+        "description": "Deployment instructions and handover",
+        "quantity": 1,
+        "unitPriceRupees": 1700,
+        "unitPricePaise": 170000
+      }
+    ],
+    "schedule": {
+      "label": "50/50",
+      "advance": {
+        "when": "accepted quote/agreement",
+        "rupees": 8500,
+        "paise": 850000
+      },
+      "final": {
+        "when": "agreed final review gate",
+        "rupees": 8500,
+        "paise": 850000
+      }
+    },
+    "revisionsIncluded": null,
+    "requiresContract": null,
+    "validUntil": null,
+    "excludedScope": "Automatic SP-API publishing, ranking guarantee, keyword intelligence subscription, asset production. Also excluded: native mobile apps, enterprise multi-tenancy unless explicitly scoped, data migration, 24/7 support, custom hardware, penetration-test certification and full legal/tax compliance certification."
+  },
+  "delivery": {
+    "status": "not_started",
+    "truthfulDescription": "proposed ListingCheck pilot for Amazon Agency",
+    "gates": [
+      {
+        "id": "M1",
+        "name": "M1 — scope feasibility",
+        "evidence": "F1 inputs, sample data, access/permissions and provider sandbox success",
+        "clientApproval": "Owner approves bounded scope and baseline fixtures",
+        "status": "pending"
+      },
+      {
+        "id": "M2",
+        "name": "M2 — reviewable pilot",
+        "evidence": "Demonstrate F1–F4 and failure handling on staging",
+        "clientApproval": "Owner reviews artifacts and requests in-scope corrections",
+        "status": "pending"
+      },
+      {
+        "id": "M3",
+        "name": "M3 — handover",
+        "evidence": "Acceptance tests, repository/export, deployment instructions and restore evidence",
+        "clientApproval": "Named signatory records final acceptance",
+        "status": "pending"
+      }
+    ],
+    "goNoGo": [
+      "The app does not call Amazon and does not rewrite copy.",
+      "Length limits are constants in the app and must be checked against Amazon's current help page before a client relies on them.",
+      "A+ content and listing publish are out of this preview."
+    ],
+    "repositoryUrl": null,
+    "deploymentUrl": null,
+    "acceptance": {
+      "signatory": null,
+      "date": null
+    },
+    "paymentsReceived": [],
+    "finalDelivery": null
+  }
+}
