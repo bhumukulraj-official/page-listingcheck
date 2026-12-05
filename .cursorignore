@@ -1,0 +1,12 @@
+# Exclude local secrets, credentials, keys, and private exports from editor/agent context
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+storage/exports/
+backups/
+evidence-raw/

@@ -1,0 +1,15 @@
+.next
+node_modules
+coverage
+playwright-report
+test-results
+storage
+package-lock.json
+next-env.d.ts
+docs
+ai-prompts
+internal-files
+README.md
+CHANGELOG.md
+AGENTS.md
+prisma/migrations
