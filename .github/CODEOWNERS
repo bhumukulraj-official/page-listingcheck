@@ -1,0 +1,20 @@
+# Default maintainer ownership (replace or add secondary reviewer in GitHub branch protection)
+/AGENTS.md @bhumukulraj-official
+/.cursor/ @bhumukulraj-official
+/.github/ @bhumukulraj-official
+/scripts/ci/ @bhumukulraj-official
+/package.json @bhumukulraj-official
+/package-lock.json @bhumukulraj-official
+/tsconfig.json @bhumukulraj-official
+/eslint.config.mjs @bhumukulraj-official
+/next.config.ts @bhumukulraj-official
+/vitest.config.mts @bhumukulraj-official
+/playwright.config.ts @bhumukulraj-official
+/.prettierrc.json @bhumukulraj-official
+/docs/ @bhumukulraj-official
+/internal-files/ @bhumukulraj-official
+/prisma/migrations/ @bhumukulraj-official
+/src/lib/identity/ @bhumukulraj-official
+/src/lib/export/ @bhumukulraj-official
+/src/app/api/auth/ @bhumukulraj-official
+/src/app/api/exports/ @bhumukulraj-official

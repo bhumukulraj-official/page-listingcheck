@@ -1,0 +1,165 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guardrails:
+    name: Guardrails & unit checks
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "20.20.2"
+          cache: "npm"
+
+      - name: Install dependencies from lockfile
+        run: npm ci
+
+      - name: Check invisible Unicode characters
+        run: node scripts/ci/check-invisible-chars.mjs
+
+      - name: Scan for accidental secret patterns
+        run: node scripts/ci/check-secrets.mjs
+
+      - name: Check test integrity (no skip/only/xfail)
+        run: node scripts/ci/check-test-integrity.mjs
+
+      - name: Check PR title follows Conventional Commits 1.0.0
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node scripts/ci/check-commit-msg.mjs
+
+      - name: Flag protected file modifications on pull requests
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci/check-protected-files.mjs --base "$BASE_SHA"
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Generate Prisma client if schema exists
+        run: |
+          if [ -f prisma/schema.prisma ]; then
+            npm run db:generate
+          fi
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run unit, component, and CI-script tests
+        run: npm test
+
+  database-tests:
+    name: Integration, security & concurrency tests
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: listingcheck
+          POSTGRES_PASSWORD: ci_synthetic_password_only
+          POSTGRES_DB: listingcheck_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      APP_ENV: test
+      APP_ORIGIN: http://127.0.0.1:3000
+      DATABASE_URL: postgresql://listingcheck:ci_synthetic_password_only@127.0.0.1:5432/listingcheck_test
+      SESSION_SECRET: ci_synthetic_session_secret_do_not_use_in_production_1234567890
+      LIMIT_SET_VERSION: SYNTH-2026.1
+      LIMIT_SOURCE_URL: https://sellercentral.example.invalid/help/synthetic
+      LIMIT_COUNTING_MODE: code_points
+      LIMIT_LOCALE: en-US
+      KEYWORD_MATCH_MODE: literal_case_insensitive
+      KEYWORD_LOCALE: en-US
+      KEYWORD_DUPLICATE_RULE: merge
+      ASIN_LABEL_MODE: label_only
+      ASIN_LABEL_PATTERN: "^[A-Z0-9]{10}$"
+      EXPORT_FORMAT: csv,json
+      EXPORT_FIELDS: field,label,text,count,limitValue,delta,status,keyword,normalizedKeyword,matchedFields,matchCount
+      EXPORT_STORAGE_DIR: /tmp/listingcheck-ci-exports
+      EXPORT_RETENTION_DAYS: "30"
+      LISTING_RETENTION_DAYS: "90"
+      BACKUP_RETENTION_DAYS: "7"
+      LOG_LEVEL: error
+      ALLOW_PREVIEW_IFRAME: "false"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "20.20.2"
+          cache: "npm"
+
+      - name: Install dependencies from lockfile
+        run: npm ci
+
+      - name: Apply migrations and run PostgreSQL test suites
+        run: |
+          if [ -f prisma/schema.prisma ]; then
+            npm run db:generate
+            npm run db:migrate:deploy
+          fi
+          if [ -d tests/integration ]; then npm run test:integration; fi
+          if [ -d tests/security ]; then npm run test:security; fi
+          if [ -d tests/concurrency ]; then npm run test:concurrency; fi
+
+  build-and-audit:
+    name: Production build & audit
+    runs-on: ubuntu-24.04
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "20.20.2"
+          cache: "npm"
+
+      - name: Install dependencies from lockfile
+        run: npm ci
+
+      - name: Generate Prisma client if schema exists
+        run: |
+          if [ -f prisma/schema.prisma ]; then
+            npm run db:generate
+          fi
+
+      - name: Build production app
+        run: npm run build
+
+      - name: Run dependency vulnerability audit (high/critical threshold)
+        run: npm run audit
