@@ -1,0 +1,293 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Business {
+  id        String   @id
+  name      String
+  isSystem  Boolean  @default(false) @map("is_system")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  operators      Operator[]
+  sessions       OperatorSession[]
+  limitSets      LimitSet[]
+  limitRules     LimitRule[]
+  listingChecks  ListingCheck[]
+  keywords       Keyword[]
+  checkRuns      CheckRun[]
+  fieldResults   FieldResult[]
+  keywordResults KeywordResult[]
+  exportBatches  ExportBatch[]
+  auditEntries   AuditEntry[]
+
+  @@map("businesses")
+}
+
+model Operator {
+  id           String   @id
+  businessId   String   @unique @map("business_id")
+  email        String   @unique
+  displayName  String   @map("display_name")
+  passwordHash String   @map("password_hash")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  sessions OperatorSession[]
+
+  @@unique([id, businessId])
+  @@index([businessId])
+  @@map("operators")
+}
+
+model OperatorSession {
+  id         String    @id
+  businessId String    @map("business_id")
+  operatorId String    @map("operator_id")
+  tokenHash  String    @unique @map("token_hash")
+  csrfToken  String    @map("csrf_token")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  operator Operator @relation(fields: [operatorId, businessId], references: [id, businessId], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([operatorId])
+  @@index([expiresAt])
+  @@map("operator_sessions")
+}
+
+model LimitSet {
+  id            String    @id
+  businessId    String    @map("business_id")
+  version       String
+  source        String
+  sourceUrl     String?   @map("source_url")
+  effectiveDate DateTime  @map("effective_date") @db.Timestamptz(6)
+  countingRule  String    @map("counting_rule")
+  status        String
+  approvedBy    String?   @map("approved_by")
+  approvedAt    DateTime? @map("approved_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business  Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  rules     LimitRule[]
+  checkRuns CheckRun[]
+
+  @@unique([id, businessId])
+  @@unique([businessId, version])
+  @@index([businessId, status, createdAt(sort: Desc)])
+  @@map("limit_sets")
+}
+
+model LimitRule {
+  id         String   @id
+  businessId String   @map("business_id")
+  limitSetId String   @map("limit_set_id")
+  field      String
+  limitValue Int      @map("limit_value")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  limitSet LimitSet @relation(fields: [limitSetId, businessId], references: [id, businessId], onDelete: Cascade)
+
+  @@unique([limitSetId, field])
+  @@index([businessId])
+  @@index([limitSetId])
+  @@map("limit_rules")
+}
+
+model ListingCheck {
+  id              String   @id
+  businessId      String   @map("business_id")
+  title           String
+  bullets         String[]
+  asinLabel       String?  @map("asin_label")
+  status          String
+  version         Int      @default(1)
+  limitSetVersion String   @map("limit_set_version")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business       Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  keywords       Keyword[]
+  checkRuns      CheckRun[]
+  fieldResults   FieldResult[]
+  keywordResults KeywordResult[]
+  exportBatches  ExportBatch[]
+
+  @@unique([id, businessId])
+  @@index([businessId, status, createdAt(sort: Desc)])
+  @@index([businessId, createdAt(sort: Desc)])
+  @@map("listing_checks")
+}
+
+model Keyword {
+  id              String   @id
+  businessId      String   @map("business_id")
+  listingCheckId  String   @map("listing_check_id")
+  value           String
+  normalizedValue String   @map("normalized_value")
+  position        Int
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business       Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  listingCheck   ListingCheck    @relation(fields: [listingCheckId, businessId], references: [id, businessId], onDelete: Cascade)
+  keywordResults KeywordResult[]
+
+  @@unique([id, businessId])
+  @@unique([listingCheckId, normalizedValue])
+  @@index([businessId])
+  @@index([listingCheckId, position])
+  @@map("keywords")
+}
+
+model CheckRun {
+  id                 String   @id
+  businessId         String   @map("business_id")
+  listingCheckId     String   @map("listing_check_id")
+  listingVersion     Int      @map("listing_version")
+  limitSetId         String   @map("limit_set_id")
+  limitSetVersion    String   @map("limit_set_version")
+  limitSource        String   @map("limit_source")
+  limitSourceUrl     String?  @map("limit_source_url")
+  limitEffectiveDate DateTime @map("limit_effective_date") @db.Timestamptz(6)
+  countingRule       String   @map("counting_rule")
+  keywordLocale      String   @map("keyword_locale")
+  idempotencyKey     String?  @map("idempotency_key")
+  titleSnapshot      String   @map("title_snapshot")
+  bulletsSnapshot    String[] @map("bullets_snapshot")
+  asinLabelSnapshot  String?  @map("asin_label_snapshot")
+  keywordsSnapshot   Json     @map("keywords_snapshot")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business       Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  listingCheck   ListingCheck    @relation(fields: [listingCheckId, businessId], references: [id, businessId], onDelete: Cascade)
+  limitSet       LimitSet        @relation(fields: [limitSetId, businessId], references: [id, businessId], onDelete: Restrict)
+  fieldResults   FieldResult[]
+  keywordResults KeywordResult[]
+  exportBatches  ExportBatch[]
+
+  @@unique([id, businessId])
+  @@unique([listingCheckId, listingVersion, limitSetVersion])
+  @@index([businessId])
+  @@index([listingCheckId, createdAt(sort: Desc)])
+  @@index([limitSetId])
+  @@map("check_runs")
+}
+
+model FieldResult {
+  id              String   @id
+  businessId      String   @map("business_id")
+  checkRunId      String   @map("check_run_id")
+  listingCheckId  String   @map("listing_check_id")
+  limitSetVersion String   @map("limit_set_version")
+  field           String
+  count           Int
+  limitValue      Int      @map("limit_value")
+  status          String
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business     Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  checkRun     CheckRun     @relation(fields: [checkRunId, businessId], references: [id, businessId], onDelete: Cascade)
+  listingCheck ListingCheck @relation(fields: [listingCheckId, businessId], references: [id, businessId], onDelete: Cascade)
+
+  @@unique([checkRunId, field])
+  @@index([businessId])
+  @@index([checkRunId])
+  @@index([listingCheckId])
+  @@map("field_results")
+}
+
+model KeywordResult {
+  id              String   @id
+  businessId      String   @map("business_id")
+  checkRunId      String   @map("check_run_id")
+  listingCheckId  String   @map("listing_check_id")
+  keywordId       String?  @map("keyword_id")
+  keywordValue    String   @map("keyword_value")
+  normalizedValue String   @map("normalized_value")
+  limitSetVersion String   @map("limit_set_version")
+  status          String
+  matchedField    String?  @map("matched_field")
+  matchedFields   String[] @map("matched_fields")
+  perFieldCounts  Json     @map("per_field_counts")
+  matchCount      Int      @map("match_count")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business     Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  checkRun     CheckRun     @relation(fields: [checkRunId, businessId], references: [id, businessId], onDelete: Cascade)
+  listingCheck ListingCheck @relation(fields: [listingCheckId, businessId], references: [id, businessId], onDelete: Cascade)
+  keyword      Keyword?     @relation(fields: [keywordId], references: [id], onDelete: SetNull)
+
+  @@unique([checkRunId, normalizedValue, limitSetVersion])
+  @@index([businessId])
+  @@index([checkRunId])
+  @@index([listingCheckId])
+  @@index([keywordId])
+  @@map("keyword_results")
+}
+
+model ExportBatch {
+  id              String   @id
+  businessId      String   @map("business_id")
+  listingCheckId  String   @map("listing_check_id")
+  checkRunId      String   @map("check_run_id")
+  limitSetVersion String   @map("limit_set_version")
+  exportId        String   @map("export_id")
+  exportNumber    String   @map("export_number")
+  format          String
+  status          String
+  fileKey         String?  @unique @map("file_key")
+  checksumSha256  String?  @map("checksum_sha256")
+  byteLength      Int?     @map("byte_length")
+  errorCode       String?  @map("error_code")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business     Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  listingCheck ListingCheck @relation(fields: [listingCheckId, businessId], references: [id, businessId], onDelete: Cascade)
+  checkRun     CheckRun     @relation(fields: [checkRunId, businessId], references: [id, businessId], onDelete: Restrict)
+
+  @@unique([businessId, listingCheckId, exportId])
+  @@unique([businessId, exportNumber])
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([listingCheckId, createdAt(sort: Desc)])
+  @@index([checkRunId])
+  @@map("export_batches")
+}
+
+model AuditEntry {
+  id         String   @id
+  businessId String   @map("business_id")
+  actorType  String   @map("actor_type")
+  actorId    String   @map("actor_id")
+  action     String
+  resource   String
+  outcome    String
+  requestId  String?  @map("request_id")
+  metadata   Json?
+  timestamp  DateTime @default(now()) @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, timestamp(sort: Desc)])
+  @@index([action, timestamp(sort: Desc)])
+  @@map("audit_entries")
+}
